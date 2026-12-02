@@ -1,0 +1,11 @@
+C:\tc-scanner\src\main\java\com\example\tcscanner\config\GeminiProperties.java
+C:\tc-scanner\src\main\java\com\example\tcscanner\config\RateLimitFilter.java
+C:\tc-scanner\src\main\java\com\example\tcscanner\controller\AnalysisController.java
+C:\tc-scanner\src\main\java\com\example\tcscanner\exception\ApiException.java
+C:\tc-scanner\src\main\java\com\example\tcscanner\exception\GlobalExceptionHandler.java
+C:\tc-scanner\src\main\java\com\example\tcscanner\model\AnalysisResult.java
+C:\tc-scanner\src\main\java\com\example\tcscanner\model\AnalyzeRequest.java
+C:\tc-scanner\src\main\java\com\example\tcscanner\model\RedFlag.java
+C:\tc-scanner\src\main\java\com\example\tcscanner\service\AiAnalysisService.java
+C:\tc-scanner\src\main\java\com\example\tcscanner\service\ScraperService.java
+C:\tc-scanner\src\main\java\com\example\tcscanner\TcScannerApplication.java

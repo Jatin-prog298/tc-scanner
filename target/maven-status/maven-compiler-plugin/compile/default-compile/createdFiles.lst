@@ -1,0 +1,10 @@
+com\example\tcscanner\TcScannerApplication.class
+com\example\tcscanner\exception\GlobalExceptionHandler.class
+com\example\tcscanner\controller\AnalysisController.class
+com\example\tcscanner\service\ScraperService.class
+com\example\tcscanner\model\AnalyzeRequest.class
+com\example\tcscanner\exception\ApiException.class
+com\example\tcscanner\service\AiAnalysisService.class
+com\example\tcscanner\model\AnalysisResult.class
+com\example\tcscanner\model\RedFlag.class
+com\example\tcscanner\config\GeminiProperties.class

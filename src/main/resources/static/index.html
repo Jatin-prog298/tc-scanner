@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>T&C Red Flag Scanner</title>
+<style>
+  :root { --bg:#f4f6fb; --card:#fff; --text:#1f2430; --muted:#6b7280; --border:#e3e7ef;
+          --safe:#16a34a; --caution:#d97706; --high:#dc2626; --accent:#4f46e5; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+         background:var(--bg); color:var(--text); }
+  main { max-width:720px; margin:0 auto; padding:40px 16px 80px; }
+  h1 { margin:0 0 6px; font-size:28px; }
+  .sub { color:var(--muted); margin:0 0 24px; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:14px;
+          padding:20px; box-shadow:0 2px 8px rgba(0,0,0,.04); margin-bottom:20px; }
+  .tabs { display:flex; gap:8px; margin-bottom:14px; }
+  .tab { flex:1; padding:10px; border:1px solid var(--border); background:#fff; border-radius:8px;
+         cursor:pointer; font-size:15px; }
+  .tab.active { background:var(--accent); color:#fff; border-color:var(--accent); }
+  input[type=text], textarea { width:100%; padding:12px; border:1px solid var(--border);
+         border-radius:8px; font-size:15px; font-family:inherit; }
+  textarea { min-height:160px; resize:vertical; }
+  button.go { margin-top:14px; width:100%; padding:13px; font-size:16px; font-weight:600;
+         background:var(--accent); color:#fff; border:0; border-radius:8px; cursor:pointer; }
+  button.go:disabled { opacity:.6; cursor:wait; }
+  .error { background:#fef2f2; color:#991b1b; border:1px solid #fecaca; padding:12px;
+           border-radius:8px; margin-bottom:20px; }
+  .hidden { display:none; }
+  .scorebox { display:flex; align-items:center; gap:18px; margin-bottom:14px; }
+  .score { width:84px; height:84px; border-radius:50%; display:flex; flex-direction:column;
+           align-items:center; justify-content:center; color:#fff; flex-shrink:0; }
+  .score b { font-size:30px; line-height:1; } .score small { font-size:12px; opacity:.9; }
+  .badge { display:inline-block; padding:4px 12px; border-radius:999px; color:#fff;
+           font-weight:600; font-size:14px; margin-bottom:6px; }
+  .Safe { background:var(--safe); } .Caution { background:var(--caution); }
+  .High-Risk { background:var(--high); }
+  .flag { border-left:4px solid var(--high); padding:6px 0 6px 14px; margin:14px 0; }
+  .flag h3 { margin:0 0 4px; font-size:16px; } .flag p { margin:0; color:var(--muted); }
+  .disclaimer { font-size:12px; color:var(--muted); text-align:center; margin-top:24px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>🚩 T&amp;C Red Flag Scanner</h1>
+  <p class="sub">Paste a link to Terms &amp; Conditions or a Privacy Policy and get the scary parts in plain English.</p>
+
+  <div class="card">
+    <div class="tabs">
+      <button class="tab active" id="tabUrl">Enter URL</button>
+      <button class="tab" id="tabText">Paste text</button>
+    </div>
+    <input type="text" id="urlInput" placeholder="https://example.com/terms">
+    <textarea id="textInput" class="hidden" placeholder="Paste the full Terms or Privacy Policy text here..."></textarea>
+    <button class="go" id="scanBtn">Scan for red flags</button>
+  </div>
+
+  <div id="error" class="error hidden"></div>
+
+  <div id="result" class="card hidden">
+    <div class="scorebox">
+      <div class="score" id="scoreCircle"><b id="scoreNum"></b><small>out of 10</small></div>
+      <div>
+        <span class="badge" id="badge"></span>
+        <div id="summary"></div>
+      </div>
+    </div>
+    <h2 style="font-size:18px;margin:18px 0 0">Top red flags</h2>
+    <div id="flags"></div>
+  </div>
+
+  <p class="disclaimer">AI-generated summary, not legal advice. Always read important contracts yourself.</p>
+</main>
+
+<script>
+  const $ = id => document.getElementById(id);
+  let mode = "url"; // "url" or "text"
+
+  function setMode(m) {
+    mode = m;
+    $("tabUrl").classList.toggle("active", m === "url");
+    $("tabText").classList.toggle("active", m === "text");
+    $("urlInput").classList.toggle("hidden", m !== "url");
+    $("textInput").classList.toggle("hidden", m !== "text");
+  }
+  $("tabUrl").onclick = () => setMode("url");
+  $("tabText").onclick = () => setMode("text");
+
+  function showError(msg) { $("error").textContent = msg; $("error").classList.remove("hidden"); }
+
+  $("scanBtn").onclick = async () => {
+    $("error").classList.add("hidden");
+    $("result").classList.add("hidden");
+
+    const payload = mode === "url"
+      ? { url: $("urlInput").value.trim() }
+      : { text: $("textInput").value.trim() };
+
+    const btn = $("scanBtn");
+    btn.disabled = true; btn.textContent = "Scanning... (can take 10-30 seconds)";
+
+    try {
+      const res = await fetch("/api/analyze", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) { showError(data.error || "Something went wrong."); return; }
+      render(data);
+    } catch (e) {
+      showError("Couldn't reach the server. Is the app running?");
+    } finally {
+      btn.disabled = false; btn.textContent = "Scan for red flags";
+    }
+  };
+
+  function render(d) {
+    const cls = d.badge.replace(" ", "-");           // "High Risk" -> "High-Risk"
+    $("scoreNum").textContent = d.riskScore;
+    $("scoreCircle").className = "score " + cls;
+    $("badge").textContent = d.badge;
+    $("badge").className = "badge " + cls;
+    $("summary").textContent = d.summary;
+
+    const box = $("flags");
+    box.replaceChildren();
+    d.redFlags.forEach((f, i) => {
+      const div = document.createElement("div"); div.className = "flag";
+      const h = document.createElement("h3"); h.textContent = (i + 1) + ". " + f.title;
+      const p = document.createElement("p"); p.textContent = f.explanation;
+      div.append(h, p); box.appendChild(div);
+    });
+    $("result").classList.remove("hidden");
+  }
+</script>
+</body>
+</html>
